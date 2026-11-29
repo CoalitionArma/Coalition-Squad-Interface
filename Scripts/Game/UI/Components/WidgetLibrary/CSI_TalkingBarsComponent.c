@@ -1,11 +1,12 @@
 //------------------------------------------------------------------------------------------------
 //!
 //! \Author: 		Njpatman
-//! \Last Updated: 	2026-11-25
+//! \Last Updated: 	2026-11-28
 //! \Source: 		Coalition Squad Interface
-//!	\Description: 	Talking bars (CSI_TalkingBars.layout): five bars that bounce out from their middle line, the
-//! 				middle one tallest and first, shown in place of an icon while a player talks. Created beside the
-//! 				icon in its Overlay (GetOrCreate) and following its visibility, opacity, color and size.
+//!	\Description: 	Talking bars (CSI_TalkingBars.layout): five bars that jump to random heights out from their
+//! 				middle line, the middle one tallest, shown in place of an icon while a player talks.
+//! 				Created beside the icon in its Overlay (GetOrCreate) and following its visibility, opacity, color
+//! 				and size.
 //!
 //------------------------------------------------------------------------------------------------
 class CSI_TalkingBarsComponent : SCR_ScriptedWidgetComponent
@@ -18,19 +19,20 @@ class CSI_TalkingBarsComponent : SCR_ScriptedWidgetComponent
 	protected static const string ROOT_WIDGET_NAME = "TalkingBars";
 	protected static const string BAR_WIDGET_NAME = "Bar";	//!< Bar0 to Bar4, left to right
 
-	// Sizes in sixteenths of the icon
+	// Sizes in sixteenths of the icon, drawn at BARS_SCALE
 	protected static const float ICON_UNITS = 16;
+	protected static const float BARS_SCALE = 0.85;
 	protected static const float BAR_WIDTH = 2;
 	protected static const float BAR_GAP = 1;
 
 	// Per bar, left to right
 	protected static const ref array<float> BAR_HEIGHTS = {5.0, 7.0, 9.0, 7.0, 5.0};				//!< tallest, in sixteenths of the icon
-	protected static const ref array<float> BAR_HALF_CYCLES = {0.50, 0.44, 0.46, 0.42, 0.52};	//!< s from shortest to tallest; uneven so it never repeats exactly
-	protected static const ref array<float> BAR_LEADS = {0.0, 0.1, 0.2, 0.1, 0.0};			//!< s ahead of the outer bars, so each bounce starts in the middle
 
-	protected static const float SHORTEST = 0.3;	//!< share of its tallest height a bar shrinks to
+	protected static const float SHORTEST = 0.25;	//!< share of its tallest height a bar shrinks to
+	protected static const float STEP_MIN = 0.07;	//!< shortest time in s a bar takes to reach its next random height
+	protected static const float STEP_MAX = 0.16;	//!< longest time in s a bar takes to reach its next random height
 	protected static const int CLOCK_WRAP_MS = 3600000;	//!< the clock restarts hourly, keeping float precision
-	protected static const int ANIMATE_INTERVAL_MS = 33;	//!< ~30 updates a second; the bars move under half a pixel in between
+	protected static const int ANIMATE_INTERVAL_MS = 16;	//!< ~60 updates a second, smooth enough for the quick random steps
 
 //=============================================================================================================================================================================================================================================================================================================================================================
 //	 RUNTIME VARIABLES
@@ -46,6 +48,12 @@ class CSI_TalkingBarsComponent : SCR_ScriptedWidgetComponent
 	protected float m_fUnit = -1;	//!< icon size / ICON_UNITS the bar widths and gaps were set for
 	protected float m_fOpacity = -1;
 	protected int m_iColor;
+
+	// Per bar: the step from one random height (share of its tallest) to the next
+	protected ref array<float> m_aStepFrom = {};
+	protected ref array<float> m_aStepTo = {};
+	protected ref array<float> m_aStepStart = {};	//!< s on the wrapped clock
+	protected ref array<float> m_aStepLength = {};	//!< s
 
 //=============================================================================================================================================================================================================================================================================================================================================================
 //	 INITIALIZATION
@@ -64,6 +72,13 @@ class CSI_TalkingBarsComponent : SCR_ScriptedWidgetComponent
 		}
 
 		m_bHasAllBars = m_aBars.Count() == BAR_HEIGHTS.Count();
+		foreach (ImageWidget bar : m_aBars)
+		{
+			m_aStepFrom.Insert(SHORTEST);
+			m_aStepTo.Insert(SHORTEST);
+			m_aStepStart.Insert(0);
+			m_aStepLength.Insert(0);
+		}
 		if (!m_bHasAllBars)
 		{
 			int lastBar = BAR_HEIGHTS.Count() - 1;
@@ -102,6 +117,15 @@ class CSI_TalkingBarsComponent : SCR_ScriptedWidgetComponent
 			m_iAnimatedAtMs = System.GetTickCount() - ANIMATE_INTERVAL_MS;
 			m_fOpacity = -1;
 			m_iColor = 0;
+
+			// Every bar starts low and heads for its first random height
+			float time = GetClockTime();
+			foreach (int i, ImageWidget bar : m_aBars)
+			{
+				m_aStepTo[i] = SHORTEST;
+				StartStep(i, time);
+			}
+
 			GetGame().GetCallqueue().CallLater(Animate, 0, true);
 			Animate();
 		}
@@ -155,7 +179,7 @@ class CSI_TalkingBarsComponent : SCR_ScriptedWidgetComponent
 			m_wRoot.SetColorInt(color);
 		}
 
-		float unit = m_wIcon.GetSize()[1] / ICON_UNITS;
+		float unit = m_wIcon.GetSize()[1] / ICON_UNITS * BARS_SCALE;
 		if (unit != m_fUnit)
 		{
 			m_fUnit = unit;
@@ -165,15 +189,45 @@ class CSI_TalkingBarsComponent : SCR_ScriptedWidgetComponent
 			}
 		}
 
-		// Each bar eases between SHORTEST and its tallest height, centered on the middle line
-		clockMs = clockMs % CLOCK_WRAP_MS;	// wrapped before the float conversion
-		float time = clockMs * 0.001;
+		// Each bar eases to a random height, centered on the middle line, then picks the next
+		float time = GetClockTime();
 		float width = BAR_WIDTH * unit;
 		foreach (int i, ImageWidget bar : m_aBars)
 		{
-			float bounce = 0.5 - 0.5 * Math.Cos(Math.PI * (time + BAR_LEADS[i]) / BAR_HALF_CYCLES[i]);
-			bar.SetSize(width, BAR_HEIGHTS[i] * unit * (SHORTEST + (1 - SHORTEST) * bounce));
+			float elapsed = time - m_aStepStart[i];
+
+			// Step done, or the clock wrapped
+			if (elapsed >= m_aStepLength[i] || elapsed < 0)
+			{
+				StartStep(i, time);
+				elapsed = 0;
+			}
+
+			float ease = 0.5 - 0.5 * Math.Cos(Math.PI * elapsed / m_aStepLength[i]);
+			bar.SetSize(width, BAR_HEIGHTS[i] * unit * Math.Lerp(m_aStepFrom[i], m_aStepTo[i], ease));
 		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Starts a bar's next step, from the height it reached to a new random one.
+	//! \param[in] bar index
+	//! \param[in] time GetClockTime
+	protected void StartStep(int bar, float time)
+	{
+		m_aStepFrom[bar] = m_aStepTo[bar];
+		m_aStepTo[bar] = Math.RandomFloatInclusive(SHORTEST, 1);
+		m_aStepStart[bar] = time;
+		m_aStepLength[bar] = Math.RandomFloatInclusive(STEP_MIN, STEP_MAX);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \return seconds on the real-time clock, restarting every CLOCK_WRAP_MS to keep float precision
+	protected float GetClockTime()
+	{
+		// Wrapped before the float conversion
+		int clockMs = System.GetTickCount();
+		clockMs = clockMs % CLOCK_WRAP_MS;
+		return clockMs * 0.001;
 	}
 
 //=============================================================================================================================================================================================================================================================================================================================================================

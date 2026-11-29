@@ -1,7 +1,7 @@
 //------------------------------------------------------------------------------------------------
 //!
 //! \Author: 		Njpatman
-//! \Last Updated: 	2026-11-25
+//! \Last Updated: 	2026-11-28
 //! \Source: 		Coalition Squad Interface
 //!	\Description: 	Nametag examples (CSI_SettingInfoNametags.layout) for the Nametags settings and Rank Visible: shows the
 //! 				setting's panel with the local player's nametag, laid out and colored for the tab's values.
@@ -28,9 +28,8 @@ class CSI_SettingInfoNametagExamples : SCR_ScriptedWidgetComponent
 	protected static const float NAMETAG_COMPARE_SCALE = 2.8;	//!< DayNight: two nametags side by side
 	protected static const float NAMETAG_DIAGRAM_SCALE = 1.4;	//!< for the Range, Simplified, LineOfSight and FieldOfView panels
 	protected static const float NAMETAG_BODY_SCALE = 2.24;		//!< BodyPosition: over the zoomed-in figure
-	// DayNight: as SCR_NameTagDisplay draws them (NIGHT_OPACITY, UNDIMMED_OPACITY); keep in step
+	// DayNight: as SCR_NameTagDisplay draws them (NIGHT_OPACITY); keep in step
 	protected static const float NIGHT_DIMMED_OPACITY = 0.2;	//!< night tag with brightness dimming on: highest opacity after sunset
-	protected static const float UNDIMMED_OPACITY = 0.85;		//!< both tags with brightness dimming off
 
 	// Simplified: positions along the range, as fractions of the panel's width
 	protected static const float ZONE_MARGIN = 0.06;			//!< left for the "You" figure at the start
@@ -173,9 +172,16 @@ class CSI_SettingInfoNametagExamples : SCR_ScriptedWidgetComponent
 			return true;
 		}
 
+		if (setting == CSI_GameSettings.NAMETAG_OPACITY)
+		{
+			ShowDayNight(GetValue(CSI_GameSettings.NAMETAG_BRIGHTNESS_DIMMING), value);
+			caption = value.ToString() + "% opaque by day";
+			return true;
+		}
+
 		if (setting == CSI_GameSettings.NAMETAG_BRIGHTNESS_DIMMING)
 		{
-			ShowDayNight(value);
+			ShowDayNight(value, GetValue(CSI_GameSettings.NAMETAG_OPACITY));
 			if (value)
 				caption = "Faded at night, like the scene around it";
 			else
@@ -279,19 +285,17 @@ class CSI_SettingInfoNametagExamples : SCR_ScriptedWidgetComponent
 	//------------------------------------------------------------------------------------------------
 	//! DayNight panel: the nametag by day and by night.
 	//! \param[in] dimming NAMETAG_BRIGHTNESS_DIMMING value
-	protected void ShowDayNight(bool dimming)
+	//! \param[in] opacity NAMETAG_OPACITY value, percent
+	protected void ShowDayNight(bool dimming, int opacity)
 	{
 		Widget panel = ShowPanel(DAY_NIGHT_PANEL);
 		if (!panel)
 			return;
 
-		float dayOpacity = UNDIMMED_OPACITY;
-		float nightOpacity = UNDIMMED_OPACITY;
+		float dayOpacity = opacity * 0.01;
+		float nightOpacity = dayOpacity;
 		if (dimming)
-		{
-			dayOpacity = 1;
-			nightOpacity = NIGHT_DIMMED_OPACITY;
-		}
+			nightOpacity = Math.Min(NIGHT_DIMMED_OPACITY, dayOpacity);
 
 		ShowSampleNametag(panel.FindAnyWidget("DayTag"), NAMETAG_COMPARE_SCALE, dayOpacity, true);
 		ShowSampleNametag(panel.FindAnyWidget("NightTag"), NAMETAG_COMPARE_SCALE, nightOpacity, true);

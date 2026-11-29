@@ -1,17 +1,17 @@
 //------------------------------------------------------------------------------------------------
 //!
 //! \Author: 		Njpatman
-//! \Last Updated: 	2026-11-26
+//! \Last Updated: 	2026-11-28
 //! \Source: 		Arma Reforger
 //!	\Description: 	CSI changes: the "Near" zone's range comes from NAMETAG_RANGE, multiplied while zoomed; hidden and
-//! 				not updated while NAMETAG_VISIBLE is off; NAMETAG_BRIGHTNESS_DIMMING fades it by scene brightness and,
-//! 				after sunset, the sun (NIGHT_OPACITY), and follows a night vision mod's gain. Reads the nametag
+//! 				not updated while NAMETAG_VISIBLE is off; NAMETAG_OPACITY sets its opacity, which
+//! 				NAMETAG_BRIGHTNESS_DIMMING lowers by scene brightness, after sunset by the sun (NIGHT_OPACITY), and
+//! 				under a night vision mod by its gain. Reads the nametag
 //! 				settings into CSI_NametagSettings on every settings update and holds the local group for the tags.
 //!
 //------------------------------------------------------------------------------------------------
 modded class SCR_NameTagDisplay : SCR_InfoDisplayExtended
 {
-	protected static const float UNDIMMED_OPACITY = 0.85;	//!< opacity with NAMETAG_BRIGHTNESS_DIMMING off
 	protected static const float OPACITY_THROTTLE = 0.01;	//!< smallest opacity change applied
 	protected static const float SUN_SET_HEIGHT = 0.1;	//!< sun direction height at which it has fully set
 	protected static const float NIGHT_OPACITY = 0.2;	//!< highest opacity once the sun has set, wherever the player looks (the night sky reads brighter than the ground)
@@ -160,7 +160,7 @@ modded class SCR_NameTagDisplay : SCR_InfoDisplayExtended
 
 	//------------------------------------------------------------------------------------------------
 	//! Reads the settings the nametag classes use (CSI_NametagSettings), shows or hides the display for
-	//! NAMETAG_VISIBLE, reapplies the opacity for NAMETAG_BRIGHTNESS_DIMMING, and reapplies element defaults (role
+	//! NAMETAG_VISIBLE, reapplies the opacity, and reapplies element defaults (role
 	//! icons, their position, size, group names) to tags already shown, which vanilla otherwise does only on a zone
 	//! or state change.
 	protected void OnSettingsUpdate()
@@ -191,12 +191,9 @@ modded class SCR_NameTagDisplay : SCR_InfoDisplayExtended
 		// Rank (RANK_VISIBLE) is part of the name, which vanilla rebuilds only on a name update
 		RefreshNames();
 
-		bool dimInDark = !m_SettingsManager || m_SettingsManager.GetSettingBool(CSI_GameSettings.NAMETAG_BRIGHTNESS_DIMMING);
-		if (dimInDark != m_bDimInDark)
-		{
-			m_bDimInDark = dimInDark;
-			ApplyNametagOpacity();
-		}
+		// NAMETAG_OPACITY or NAMETAG_BRIGHTNESS_DIMMING may have changed
+		m_bDimInDark = !m_SettingsManager || m_SettingsManager.GetSettingBool(CSI_GameSettings.NAMETAG_BRIGHTNESS_DIMMING);
+		ApplyNametagOpacity();
 
 		bool nametagsVisible = !m_SettingsManager || m_SettingsManager.GetSettingBool(CSI_GameSettings.NAMETAG_VISIBLE);
 		if (nametagsVisible == m_bNametagsVisible)
@@ -270,21 +267,22 @@ modded class SCR_NameTagDisplay : SCR_InfoDisplayExtended
 	}
 
 	//------------------------------------------------------------------------------------------------
-	//! \return GetDimInDarkOpacity for the scene, capped by NIGHT_OPACITY after sunset; GetNightVisionOpacity under
-	//! night vision; UNDIMMED_OPACITY with NAMETAG_BRIGHTNESS_DIMMING off
+	//! \return NAMETAG_OPACITY; with NAMETAG_BRIGHTNESS_DIMMING on, at most GetDimInDarkOpacity for the scene, capped
+	//! by NIGHT_OPACITY after sunset, or GetNightVisionOpacity under night vision
 	protected float GetNametagOpacity()
 	{
+		float maxOpacity = CSI_NametagSettings.s_fOpacity;
 		if (!m_bDimInDark)
-			return UNDIMMED_OPACITY;
+			return maxOpacity;
 
 		// Night vision's scene reads dark whatever its picture looks like
 		if (m_bNightVision)
-			return GetNightVisionOpacity();
+			return Math.Min(GetNightVisionOpacity(), maxOpacity);
 
 		// The scene reads brighter looking at the sky; the sun's height doesn't depend on the view
 		float opacity = Math.Min(GetDimInDarkOpacity(m_fSceneBrightness), Math.Lerp(1, NIGHT_OPACITY, m_fSunsetAmount));
 
-		return Math.Clamp(opacity, 0, 1);
+		return Math.Clamp(opacity, 0, maxOpacity);
 	}
 
 	//------------------------------------------------------------------------------------------------

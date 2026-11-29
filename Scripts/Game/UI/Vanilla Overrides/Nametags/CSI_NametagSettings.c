@@ -1,7 +1,7 @@
 //------------------------------------------------------------------------------------------------
 //!
 //! \Author: 		Njpatman
-//! \Last Updated: 	2026-11-25
+//! \Last Updated: 	2026-11-28
 //! \Source: 		Coalition Squad Interface
 //!	\Description: 	The settings CSI's nametag classes use for every tag on every frame, read once per settings
 //! 				update (SCR_NameTagDisplay.OnSettingsUpdate) into plain values and shared colors, so drawing a
@@ -27,6 +27,7 @@ class CSI_NametagSettings
 	static bool s_bSquadmateGroupNames;		//!< SQUADMATE_GROUP_IN_NAMETAG_VISIBLE
 	static bool s_bLineOfSight = true;		//!< NAMETAG_LOS_VISIBLE
 	static int s_iFieldOfView;				//!< NAMETAG_FIELD_OF_VIEW in degrees; 0 = not loaded yet
+	static float s_fOpacity = 0.75;			//!< NAMETAG_OPACITY as a share (0.1-1), the most opaque a tag gets
 
 	static int s_iTagPosition = ENameTagPosition.BODY;	//!< NAMETAG_POSITION, an ENameTagPosition
 	static vector s_vTagOffset = "0 -0.5 0";			//!< added to the head or body position for NAMETAG_POSITION_OFFSET
@@ -114,6 +115,7 @@ class CSI_NametagSettings
 		s_bSquadmateGroupNames = settingsManager.GetSettingBool(CSI_GameSettings.SQUADMATE_GROUP_IN_NAMETAG_VISIBLE);
 		s_bLineOfSight = settingsManager.GetSettingBool(CSI_GameSettings.NAMETAG_LOS_VISIBLE);
 		s_iFieldOfView = settingsManager.GetSettingInt(CSI_GameSettings.NAMETAG_FIELD_OF_VIEW);
+		s_fOpacity = settingsManager.GetSettingInt(CSI_GameSettings.NAMETAG_OPACITY) * 0.01;
 
 		// Height in 0.1 m steps: from 0.1 m above the head, or from 0.5 m below the neck
 		s_iTagPosition = settingsManager.GetSettingInt(CSI_GameSettings.NAMETAG_POSITION);

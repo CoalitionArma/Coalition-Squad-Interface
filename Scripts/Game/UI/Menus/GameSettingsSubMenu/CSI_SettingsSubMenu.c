@@ -1,7 +1,7 @@
 //------------------------------------------------------------------------------------------------
 //!
 //! \Author: 		Njpatman
-//! \Last Updated: 	2026-11-19
+//! \Last Updated: 	2026-11-28
 //! \Source: 		Coalition Squad Interface
 //!	\Description: 	CSI tab in Settings: server overrides (set by admins, locked for others), server defaults for players
 //! 				without saved settings, settings nested under their switch, and the Setting Info and Server Admin panels.
@@ -674,6 +674,7 @@ class CSI_SettingsSubMenu: SCR_SettingsSubMenuBase
 			CSI_GameSettings.NAMTEAG_SCALE,
 			CSI_GameSettings.NAMETAG_POSITION,
 			CSI_GameSettings.NAMETAG_POSITION_OFFSET,
+			CSI_GameSettings.NAMETAG_OPACITY,
 			CSI_GameSettings.NAMETAG_BRIGHTNESS_DIMMING};
 		NestSettings(CSI_GameSettings.NAMETAG_VISIBLE, nametags);
 		m_mSeparatorParents.Set(NAMETAG_LOOK_SEPARATOR_NAME, CSI_GameSettings.NAMETAG_VISIBLE);

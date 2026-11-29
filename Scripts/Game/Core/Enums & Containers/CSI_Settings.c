@@ -1,7 +1,7 @@
 //------------------------------------------------------------------------------------------------
 //!
 //! \Author: 		Njpatman
-//! \Last Updated: 	2026-11-22
+//! \Last Updated: 	2026-11-28
 //! \Source: 		Coalition Squad Interface
 //!	\Description: 	CSI's user settings module (the CSI tab in Settings). Read values through CSI_SettingsManager,
 //! 				which applies server overrides on top of these.
@@ -51,6 +51,7 @@ class CSI_GameSettings : ModuleGameSettings
 	const static string COLOR_TEAM_SET = "m_iColorTeamSet";
 	const static string NAMETAG_VON_COLOR = "m_iNametagVONColor";
 	const static string RADAR_VEHICLE_OUTLINE = "m_bRadarVehicleOutline";
+	const static string NAMETAG_OPACITY = "m_iNametagOpacity";
 
 //=============================================================================================================================================================================================================================================================================================================================================================
 //	 SETTINGS ARRAY (USED FOR AUTHORITY OVERRIDE OF SETTINGS)
@@ -97,7 +98,8 @@ class CSI_GameSettings : ModuleGameSettings
 		NAMETAG_COLOR,
 		COLOR_TEAM_SET,
 		NAMETAG_VON_COLOR,
-		RADAR_VEHICLE_OUTLINE
+		RADAR_VEHICLE_OUTLINE,
+		NAMETAG_OPACITY
 	};
 
 	//------------------------------------------------------------------------------------------------
@@ -279,7 +281,10 @@ class CSI_GameSettings : ModuleGameSettings
 	[Attribute(defvalue: SCR_Enum.GetDefault(CSI_ENametagIconPosition.LEFT), uiwidget: UIWidgets.ComboBox, enums: ParamEnumArray.FromEnum(CSI_ENametagIconPosition), desc: "Puts the role icon left of the name, above it or right of it.")]
 	int m_iNametagRoleIconPosition;
 
-	[Attribute(defvalue: "1", uiwidget: UIWidgets.CheckBox, desc: "Fades nametags at night and in dark places, and shows them clearly again while night vision is on. Off keeps them at a fixed opacity.")]
+	[Attribute(defvalue: "75", uiwidget: UIWidgets.Slider, params: "10 100 5", desc: "How opaque nametags are. Dim in the dark only fades them below this, never above it.")]
+	int m_iNametagOpacity;
+
+	[Attribute(defvalue: "1", uiwidget: UIWidgets.CheckBox, desc: "Fades nametags at night and in dark places, and shows them clearly again while night vision is on. Off keeps them at Default nametag opacity.")]
 	int m_bNametagBrightnessDimming;
 
 
