@@ -1,10 +1,11 @@
 //------------------------------------------------------------------------------------------------
 //!
 //! \Author: 		Njpatman
-//! \Last Updated: 	2026-11-25
+//! \Last Updated: 	2026-12-04
 //! \Source: 		Coalition Squad Interface
 //!	\Description: 	Client world system feeding the HUD and nametags: the locally controlled character, yaw,
-//! 				vehicle/mortar state and the sorted group member list.
+//! 				vehicle/mortar state, the sorted group member list and the list the group display shows
+//! 				(with fallen members, if kept).
 //! 
 //------------------------------------------------------------------------------------------------
 class CSI_HUDSystem : GameSystem
@@ -19,6 +20,8 @@ class CSI_HUDSystem : GameSystem
 	protected SCR_ChimeraCharacter m_LocalPlayerCharacter;	//!< locally controlled character
 	protected SCR_CompartmentAccessComponent m_LocalCompartmentAccess;	//!< local character's, listened to for vehicle and mortar state
 	protected ref array<int> m_aLocalGroupPlayerIds = {};	//!< replaced when the group or its order changes; readers compare references
+	protected ref array<int> m_aLocalGroupDisplayPlayerIds = {};	//!< group display list: the members, plus fallen ones with KEEP_FALLEN_IN_GROUP
+	protected CSI_SettingsManager m_SettingsManager;
 	protected bool m_bIsLocalPlayerInMortar;
 	protected IEntity m_LocalVehicle;	//!< topmost entity with seats, null on foot
 	protected float m_fLocalYaw;
@@ -89,6 +92,14 @@ class CSI_HUDSystem : GameSystem
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! For the group display: the members plus, with KEEP_FALLEN_IN_GROUP, players who died in the group.
+	//! \return IDs in display order; replaced by a new array, never changed, when the list or its order changes
+	array<int> GetLocalGroupDisplayPlayerIds()
+	{
+		return m_aLocalGroupDisplayPlayerIds;
+	}
+
+	//------------------------------------------------------------------------------------------------
 	bool GetIsLocalPlayerInVehicle()
 	{
 		return m_LocalVehicle != null;
@@ -108,9 +119,11 @@ class CSI_HUDSystem : GameSystem
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! \return size of the group as displayed, fallen members included with KEEP_FALLEN_IN_GROUP, so the group
+	//! display and radar don't disappear when the last squadmate dies
 	int GetLocalGroupCount()
 	{
-		return m_aLocalGroupPlayerIds.Count();
+		return m_aLocalGroupDisplayPlayerIds.Count();
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -235,13 +248,60 @@ class CSI_HUDSystem : GameSystem
 			if (!m_aLocalGroupPlayerIds.IsEmpty())
 				m_aLocalGroupPlayerIds = {};
 
+			m_aLocalGroupDisplayPlayerIds = m_aLocalGroupPlayerIds;
 			return;
 		}
 
 		// Replaced only on a change, so readers comparing references have nothing to do meanwhile
-		array<int> sortedPlayerIds = GetSortedGroupArray(playersGroup.GetPlayerIDs());
+		array<int> groupPlayerIds = playersGroup.GetPlayerIDs();
+		array<int> sortedPlayerIds = GetSortedGroupArray(groupPlayerIds);
 		if (!SCR_ArrayHelperT<int>.AreEqual(sortedPlayerIds, m_aLocalGroupPlayerIds))
 			m_aLocalGroupPlayerIds = sortedPlayerIds;
+
+		// Group display: the members plus, with KEEP_FALLEN_IN_GROUP, those who died in this group
+		array<int> fallenPlayerIds = GetFallenPlayerIds(playersGroup.GetGroupID(), groupPlayerIds);
+		if (!fallenPlayerIds)
+		{
+			m_aLocalGroupDisplayPlayerIds = m_aLocalGroupPlayerIds;
+			return;
+		}
+
+		// Sorted together, so a fallen member keeps their place in the list
+		array<int> displayPlayerIds = {};
+		displayPlayerIds.Copy(groupPlayerIds);
+		displayPlayerIds.InsertAll(fallenPlayerIds);
+
+		array<int> sortedDisplayPlayerIds = GetSortedGroupArray(displayPlayerIds);
+		if (!SCR_ArrayHelperT<int>.AreEqual(sortedDisplayPlayerIds, m_aLocalGroupDisplayPlayerIds))
+			m_aLocalGroupDisplayPlayerIds = sortedDisplayPlayerIds;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] groupID the local player's group
+	//! \param[in] groupPlayerIds its members
+	//! \return players marked as fallen in the group who aren't members, null if there are none or
+	//! KEEP_FALLEN_IN_GROUP is off
+	protected array<int> GetFallenPlayerIds(int groupID, notnull array<int> groupPlayerIds)
+	{
+		if (!m_SettingsManager)
+			m_SettingsManager = CSI_SettingsManager.GetInstance();
+
+		if (!m_SettingsManager || !m_SettingsManager.GetSettingBool(CSI_GameSettings.KEEP_FALLEN_IN_GROUP))
+			return null;
+
+		array<int> fallenPlayerIds;
+		foreach (PlayerId playerID, CSI_PlayerData playerData : m_PlayerDataManager.GetPlayerDataMap())
+		{
+			if (playerData.GetFallenGroupID() != groupID || groupPlayerIds.Contains(playerID))
+				continue;
+
+			if (!fallenPlayerIds)
+				fallenPlayerIds = {};
+
+			fallenPlayerIds.Insert(playerID);
+		}
+
+		return fallenPlayerIds;
 	}
 
 	//------------------------------------------------------------------------------------------------

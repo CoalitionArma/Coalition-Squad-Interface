@@ -1,9 +1,10 @@
 //------------------------------------------------------------------------------------------------
 //!
 //! \Author: 		Njpatman
-//! \Last Updated: 	2026-11-15
+//! \Last Updated: 	2026-12-04
 //! \Source: 		Coalition Squad Interface
-//!	\Description: 	One player's CSI state: color team, override and display icons, rank and leader flags.
+//!	\Description: 	One player's CSI state: color team, override and display icons, rank, leader flags and the
+//! 				group they died in.
 //! 
 //------------------------------------------------------------------------------------------------
 class CSI_PlayerData
@@ -19,6 +20,9 @@ class CSI_PlayerData
 	protected SCR_ECharacterRank m_iRank = SCR_ECharacterRank.PRIVATE;
 	protected bool m_bIsTeamLeader;
 	protected bool m_bIsSquadLeader;
+	protected int m_iFallenGroupID = NO_FALLEN_GROUP;	//!< group the player was taken out of when they died
+
+	static const int NO_FALLEN_GROUP = -1;
 
 	protected ref ScriptInvokerVoid m_OnDataUpdate;
 
@@ -92,6 +96,14 @@ class CSI_PlayerData
 		m_bIsSquadLeader = isSL;
 	}
 
+	//------------------------------------------------------------------------------------------------
+	//! Doesn't invoke GetOnDataUpdate(); CSI_HUDSystem reads it on its group refresh.
+	//! \param[in] groupID NO_FALLEN_GROUP clears it
+	void SetFallenGroupID(int groupID)
+	{
+		m_iFallenGroupID = groupID;
+	}
+
 //=============================================================================================================================================================================================================================================================================================================================================================
 //	 GETTER METHODS
 //=============================================================================================================================================================================================================================================================================================================================================================
@@ -140,6 +152,14 @@ class CSI_PlayerData
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! \return ID of the group the player was taken out of when they died, NO_FALLEN_GROUP if they weren't
+	//! or have joined a group since
+	int GetFallenGroupID()
+	{
+		return m_iFallenGroupID;
+	}
+
+	//------------------------------------------------------------------------------------------------
 	//! \return fired when the color team, display icon or rank changes
 	ScriptInvokerVoid GetOnDataUpdate()
 	{
@@ -165,6 +185,7 @@ class CSI_PlayerData
 		writer.WriteInt(m_iRank);
 		writer.WriteBool(m_bIsTeamLeader);
 		writer.WriteBool(m_bIsSquadLeader);
+		writer.WriteInt(m_iFallenGroupID);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -179,5 +200,6 @@ class CSI_PlayerData
 		reader.ReadInt(m_iRank);
 		reader.ReadBool(m_bIsTeamLeader);
 		reader.ReadBool(m_bIsSquadLeader);
+		reader.ReadInt(m_iFallenGroupID);
 	}
 }

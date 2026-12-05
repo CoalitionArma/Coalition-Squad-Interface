@@ -3,12 +3,12 @@ class CSI_PlayerDataManagerClass : SCR_BaseGameModeComponentClass {};
 //------------------------------------------------------------------------------------------------
 //!
 //! \Author: 		Njpatman
-//! \Last Updated: 	2026-11-25
+//! \Last Updated: 	2026-12-04
 //! \Source: 		Coalition Squad Interface
 //!	\Description: 	Every player's CSI_PlayerData, kept in sync by CSI_RplBroadcastManager and sent to joining clients.
 //! 				The server registers a player's data when they connect, clears their group-specific data when
-//! 				they join a different group, and keeps a disconnected player's data for DATA_RETENTION_TIME in
-//! 				case they reconnect.
+//! 				they join a different group, keeps a disconnected player's data for DATA_RETENTION_TIME in
+//! 				case they reconnect, and marks players taken out of their group on death as fallen.
 //!
 //------------------------------------------------------------------------------------------------
 class CSI_PlayerDataManager : SCR_BaseGameModeComponent
@@ -19,6 +19,7 @@ class CSI_PlayerDataManager : SCR_BaseGameModeComponent
 
 	protected ref map<PlayerId, ref CSI_PlayerData> m_mPlayerDataMap = new map<PlayerId, ref CSI_PlayerData>;	//!< keyed by player ID
 	protected ref map<PlayerId, int> m_mLastGroupIDs = new map<PlayerId, int>;	//!< server only: player ID to the last group they joined
+	protected ref map<PlayerId, int> m_mKilledGroupIDs = new map<PlayerId, int>;	//!< server only: player ID to the group they were in when last killed
 	protected ref map<PlayerId, WorldTimestamp> m_mDataExpiries = new map<PlayerId, WorldTimestamp>;	//!< server only: disconnected player ID to when their data expires
 	protected bool m_bDataExpiryCheckQueued;	//!< server only: CheckDataExpiry is in the callqueue
 
@@ -37,6 +38,7 @@ class CSI_PlayerDataManager : SCR_BaseGameModeComponent
 		super.OnPostInit(owner);
 		m_RplBroadcastManager = CSI_RplBroadcastManager.GetInstance();
 		SCR_AIGroup.GetOnPlayerAdded().Insert(OnGroupPlayerAdded);
+		SCR_AIGroup.GetOnPlayerRemoved().Insert(OnGroupPlayerRemoved);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -44,6 +46,7 @@ class CSI_PlayerDataManager : SCR_BaseGameModeComponent
 	{
 		super.OnDelete(owner);
 		SCR_AIGroup.GetOnPlayerAdded().Remove(OnGroupPlayerAdded);
+		SCR_AIGroup.GetOnPlayerRemoved().Remove(OnGroupPlayerRemoved);
 
 		if (GetGame() && GetGame().GetCallqueue())
 			GetGame().GetCallqueue().Remove(CheckDataExpiry);
@@ -123,6 +126,7 @@ class CSI_PlayerDataManager : SCR_BaseGameModeComponent
 			m_mPlayerDataMap.Remove(playerID);
 
 		m_mLastGroupIDs.Remove(playerID);
+		m_mKilledGroupIDs.Remove(playerID);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -195,6 +199,17 @@ class CSI_PlayerDataManager : SCR_BaseGameModeComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! \param[in] playerID
+	//! \param[in] groupID CSI_PlayerData.NO_FALLEN_GROUP clears it
+	void UpdatePlayerFallenGroup(PlayerId playerID, int groupID)
+	{
+		CSI_PlayerData playerData = GetPlayerData(playerID);
+
+		if (playerData)
+			playerData.SetFallenGroupID(groupID);
+	}
+
+	//------------------------------------------------------------------------------------------------
 	//! Server: resets the player's color team, override icon and team leader flag.
 	//! \param[in] playerID
 	void ClearGroupSpecificData(PlayerId playerID)
@@ -223,6 +238,88 @@ class CSI_PlayerDataManager : SCR_BaseGameModeComponent
 			ClearGroupSpecificData(playerID);
 
 		m_mLastGroupIDs.Set(playerID, group.GetGroupID());
+
+		// Back in a group (respawned or reslotted): no longer listed with the one they died in
+		m_mKilledGroupIDs.Remove(playerID);
+		if (m_RplBroadcastManager)
+			m_RplBroadcastManager.UpdatePlayerFallenGroup(playerID, CSI_PlayerData.NO_FALLEN_GROUP);
+	}
+
+//=============================================================================================================================================================================================================================================================================================================================================================
+//	 FALLEN PLAYERS (SERVER)
+//=============================================================================================================================================================================================================================================================================================================================================================
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] instigatorContextData
+	override void OnPlayerKilled(notnull SCR_InstigatorContextData instigatorContextData)
+	{
+		super.OnPlayerKilled(instigatorContextData);
+		RecordPlayerKilled(instigatorContextData.GetVictimPlayerID());
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Kills handled by another game mode component skip OnPlayerKilled.
+	override void OnPlayerKilledHandled(int playerId, IEntity playerEntity, IEntity killerEntity, notnull Instigator instigator)
+	{
+		super.OnPlayerKilledHandled(playerId, playerEntity, killerEntity, instigator);
+		RecordPlayerKilled(playerId);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: remembers the group the player died in, for OnGroupPlayerRemoved.
+	//! \param[in] playerID
+	protected void RecordPlayerKilled(PlayerId playerID)
+	{
+		if (playerID <= 0 || !Replication.IsServer())
+			return;
+
+		SCR_GroupsManagerComponent groupsManager = SCR_GroupsManagerComponent.GetInstance();
+		if (!groupsManager)
+			return;
+
+		SCR_AIGroup group = groupsManager.GetPlayerGroup(playerID);
+		if (group)
+			m_mKilledGroupIDs.Set(playerID, group.GetGroupID());
+		else
+			m_mKilledGroupIDs.Remove(playerID);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Server: marks a player as fallen when the game mode takes them out of the group they died in (e.g. on
+	//! becoming a spectator), so clients can keep listing them (KEEP_FALLEN_IN_GROUP). A living player who
+	//! leaves or is removed isn't marked.
+	//! \param[in] group
+	//! \param[in] playerID
+	protected void OnGroupPlayerRemoved(SCR_AIGroup group, PlayerId playerID)
+	{
+		if (!Replication.IsServer() || !group || !m_RplBroadcastManager)
+			return;
+
+		int killedGroupID;
+		if (!m_mKilledGroupIDs.Find(playerID, killedGroupID) || killedGroupID != group.GetGroupID())
+			return;
+
+		// Respawned into the same group since, then left it alive
+		if (HasLivingCharacter(playerID))
+		{
+			m_mKilledGroupIDs.Remove(playerID);
+			return;
+		}
+
+		m_RplBroadcastManager.UpdatePlayerFallenGroup(playerID, killedGroupID);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \param[in] playerID
+	//! \return true if the player controls a character that isn't dead
+	protected bool HasLivingCharacter(PlayerId playerID)
+	{
+		ChimeraCharacter character = ChimeraCharacter.Cast(GetGame().GetPlayerManager().GetPlayerControlledEntity(playerID));
+		if (!character)
+			return false;
+
+		CharacterControllerComponent controller = character.GetCharacterController();
+		return controller && controller.GetLifeState() != ECharacterLifeState.DEAD;
 	}
 
 //=============================================================================================================================================================================================================================================================================================================================================================

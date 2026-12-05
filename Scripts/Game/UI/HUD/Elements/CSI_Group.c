@@ -1,10 +1,10 @@
 //------------------------------------------------------------------------------------------------
 //!
 //! \Author: 		Njpatman
-//! \Last Updated: 	2026-11-15
+//! \Last Updated: 	2026-12-04
 //! \Source: 		Coalition Squad Interface
 //!	\Description: 	HUD group list: a CSI_Player row per group member (up to 25), filling a 5 x 5 grid a column at a time.
-//! 				Hidden in groups of one.
+//! 				Hidden in groups of one. With KEEP_FALLEN_IN_GROUP, members who died stay listed.
 //! 
 //------------------------------------------------------------------------------------------------
 class CSI_Group : SCR_ScriptedWidgetComponent
@@ -72,7 +72,8 @@ class CSI_Group : SCR_ScriptedWidgetComponent
 	//! Called every frame by CSI_HUD; acts only on a new group array or settings change.
 	void Update()
 	{
-		array<int> groupArray = m_HUDSystem.GetLocalGroupPlayerIds();
+		// Includes fallen members with KEEP_FALLEN_IN_GROUP
+		array<int> groupArray = m_HUDSystem.GetLocalGroupDisplayPlayerIds();
 
 		// Same array reference: the group hasn't changed since the last update
 		if (m_aStoredGroupPlayerIDs == groupArray)

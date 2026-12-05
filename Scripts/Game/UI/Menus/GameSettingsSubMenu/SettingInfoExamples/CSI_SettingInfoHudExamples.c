@@ -546,11 +546,11 @@ class CSI_SettingInfoHudExamples : SCR_ScriptedWidgetComponent
 //=============================================================================================================================================================================================================================================================================================================================================================
 
 	//------------------------------------------------------------------------------------------------
-	//! Compass, plus group display and stamina bar if enabled in the tab.
+	//! Compass, plus the group display if enabled in the tab: the elements Auto-hide HUD hides.
 	//! \param[in] opacity
 	protected void ShowConfiguredHud(float opacity)
 	{
-		ShowHud(true, GetValue(CSI_GameSettings.GROUP_VISIBLE), GetValue(CSI_GameSettings.STAMINA_VISIBLE), opacity);
+		ShowHud(true, GetValue(CSI_GameSettings.GROUP_VISIBLE), false, opacity);
 	}
 
 	//------------------------------------------------------------------------------------------------

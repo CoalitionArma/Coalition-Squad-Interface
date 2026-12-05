@@ -1,7 +1,7 @@
 //------------------------------------------------------------------------------------------------
 //!
 //! \Author: 		Njpatman
-//! \Last Updated: 	2026-11-28
+//! \Last Updated: 	2026-12-04
 //! \Source: 		Coalition Squad Interface
 //!	\Description: 	CSI's user settings module (the CSI tab in Settings). Read values through CSI_SettingsManager,
 //! 				which applies server overrides on top of these.
@@ -52,6 +52,7 @@ class CSI_GameSettings : ModuleGameSettings
 	const static string NAMETAG_VON_COLOR = "m_iNametagVONColor";
 	const static string RADAR_VEHICLE_OUTLINE = "m_bRadarVehicleOutline";
 	const static string NAMETAG_OPACITY = "m_iNametagOpacity";
+	const static string KEEP_FALLEN_IN_GROUP = "m_bKeepFallenInGroup";
 
 //=============================================================================================================================================================================================================================================================================================================================================================
 //	 SETTINGS ARRAY (USED FOR AUTHORITY OVERRIDE OF SETTINGS)
@@ -99,7 +100,8 @@ class CSI_GameSettings : ModuleGameSettings
 		COLOR_TEAM_SET,
 		NAMETAG_VON_COLOR,
 		RADAR_VEHICLE_OUTLINE,
-		NAMETAG_OPACITY
+		NAMETAG_OPACITY,
+		KEEP_FALLEN_IN_GROUP
 	};
 
 	//------------------------------------------------------------------------------------------------
@@ -120,7 +122,8 @@ class CSI_GameSettings : ModuleGameSettings
 		AUTO_HIDE_HUD,
 		NAMETAG_BRIGHTNESS_DIMMING,
 		SQUADMATE_GROUP_IN_NAMETAG_VISIBLE,
-		RADAR_VEHICLE_OUTLINE
+		RADAR_VEHICLE_OUTLINE,
+		KEEP_FALLEN_IN_GROUP
 	};
 
 	//------------------------------------------------------------------------------------------------
@@ -210,7 +213,7 @@ class CSI_GameSettings : ModuleGameSettings
 	[Attribute(defvalue: "0", uiwidget: UIWidgets.CheckBox, desc: "Shows each player's short rank before their name in the group display, nametags and group menu.")]
 	int m_bRankVisible;
 
-	[Attribute(defvalue: "0", uiwidget: UIWidgets.CheckBox, desc: "Hides the CSI HUD (compass, radar, group display and stamina bar) until you press the Reveal CSI HUD key, Insert by default.")]
+	[Attribute(defvalue: "0", uiwidget: UIWidgets.CheckBox, desc: "Hides the CSI HUD (compass, radar and group display) until you press the Reveal CSI HUD key, Insert by default.")]
 	int m_bAutoHideHUD;
 
 	[Attribute(defvalue: SCR_Enum.GetDefault(CSI_ERevealUIMode.HOLD), uiwidget: UIWidgets.ComboBox, enums: ParamEnumArray.FromEnum(CSI_ERevealUIMode), desc: "How the Reveal CSI HUD key brings back the hidden HUD. Hold: shown while you hold the key. Toggle: one press shows it, the next hides it.")]
@@ -221,6 +224,9 @@ class CSI_GameSettings : ModuleGameSettings
 
 	[Attribute(defvalue: "1", uiwidget: UIWidgets.CheckBox, desc: "Lists your group's members beside the compass with their role icons, colored by fire team, squad leader first. Shows in groups of 2 or more.")]
 	int m_bGroupVisible;
+
+	[Attribute(defvalue: "0", uiwidget: UIWidgets.CheckBox, desc: "Keeps group members in the group display after they die, so the list doesn't give away who has been killed. They leave it once they join a group again. Off removes them when they die.")]
+	int m_bKeepFallenInGroup;
 
 	// Icons
 	[Attribute(defvalue: SCR_Enum.GetDefault(CSI_EIconTheme.CLASSIC), uiwidget: UIWidgets.ComboBox, enums: ParamEnumArray.FromEnum(CSI_EIconTheme), desc: "Art style of the role icons (medic, MG, AT and more) in the group display, radar, group menu and nametags.")]

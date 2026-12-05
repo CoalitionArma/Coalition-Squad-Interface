@@ -661,6 +661,9 @@ class CSI_SettingsSubMenu: SCR_SettingsSubMenuBase
 		TStringArray autoHideHud = {CSI_GameSettings.REVEAL_UI_MODE};
 		NestSettings(CSI_GameSettings.AUTO_HIDE_HUD, autoHideHud);
 
+		TStringArray groupDisplay = {CSI_GameSettings.KEEP_FALLEN_IN_GROUP};
+		NestSettings(CSI_GameSettings.GROUP_VISIBLE, groupDisplay);
+
 		// Then the look block, below its own line
 		TStringArray nametags = {
 			CSI_GameSettings.GROUP_IN_NAMETAG_VISIBLE,

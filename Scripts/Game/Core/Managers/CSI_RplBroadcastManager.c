@@ -3,7 +3,7 @@ class CSI_RplBroadcastManagerClass : ScriptComponentClass {}
 //------------------------------------------------------------------------------------------------
 //!
 //! \Author: 		Njpatman
-//! \Last Updated: 	2026-11-22
+//! \Last Updated: 	2026-12-04
 //! \Source: 		Coalition Squad Interface
 //!	\Description: 	Server to all clients: applies player data changes on the server, then broadcasts them with RpcDo_*.
 //! 				A value the server already has isn't broadcast again, as a client asks until its change comes back.
@@ -114,6 +114,19 @@ class CSI_RplBroadcastManager : ScriptComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! \param[in] playerID
+	//! \param[in] groupID CSI_PlayerData.NO_FALLEN_GROUP clears it
+	void UpdatePlayerFallenGroup(PlayerId playerID, int groupID)
+	{
+		CSI_PlayerData playerData = GetPlayerData(playerID);
+		if (playerData && playerData.GetFallenGroupID() == groupID)
+			return;
+
+		RpcDo_UpdatePlayerFallenGroup(playerID, groupID);
+		Rpc(RpcDo_UpdatePlayerFallenGroup, playerID, groupID);
+	}
+
+	//------------------------------------------------------------------------------------------------
 	protected CSI_PlayerData GetPlayerData(PlayerId playerID)
 	{
 		if (!m_PlayerDataManager)
@@ -180,6 +193,13 @@ class CSI_RplBroadcastManager : ScriptComponent
 	void RpcDo_UpdatePlayerSquadLeader(PlayerId playerID, bool isSL)
 	{
 		m_PlayerDataManager.UpdatePlayerSquadLeader(playerID, isSL);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	[RplRpc(RplChannel.Reliable, RplRcver.Broadcast)]
+	void RpcDo_UpdatePlayerFallenGroup(PlayerId playerID, int groupID)
+	{
+		m_PlayerDataManager.UpdatePlayerFallenGroup(playerID, groupID);
 	}
 
 //=============================================================================================================================================================================================================================================================================================================================================================
