@@ -1,7 +1,7 @@
 //------------------------------------------------------------------------------------------------
 //!
 //! \Author: 		Njpatman
-//! \Last Updated: 	2026-11-28
+//! \Last Updated: 	2026-12-05
 //! \Source: 		Coalition Squad Interface
 //!	\Description: 	CSI's user settings module (the CSI tab in Settings). Read values through CSI_SettingsManager,
 //! 				which applies server overrides on top of these.
@@ -52,6 +52,7 @@ class CSI_GameSettings : ModuleGameSettings
 	const static string NAMETAG_VON_COLOR = "m_iNametagVONColor";
 	const static string RADAR_VEHICLE_OUTLINE = "m_bRadarVehicleOutline";
 	const static string NAMETAG_OPACITY = "m_iNametagOpacity";
+	const static string STAMINA_SHOWN_WHILE_HIDDEN = "m_bStaminaShownWhileHidden";
 
 //=============================================================================================================================================================================================================================================================================================================================================================
 //	 SETTINGS ARRAY (USED FOR AUTHORITY OVERRIDE OF SETTINGS)
@@ -99,7 +100,8 @@ class CSI_GameSettings : ModuleGameSettings
 		COLOR_TEAM_SET,
 		NAMETAG_VON_COLOR,
 		RADAR_VEHICLE_OUTLINE,
-		NAMETAG_OPACITY
+		NAMETAG_OPACITY,
+		STAMINA_SHOWN_WHILE_HIDDEN
 	};
 
 	//------------------------------------------------------------------------------------------------
@@ -120,7 +122,8 @@ class CSI_GameSettings : ModuleGameSettings
 		AUTO_HIDE_HUD,
 		NAMETAG_BRIGHTNESS_DIMMING,
 		SQUADMATE_GROUP_IN_NAMETAG_VISIBLE,
-		RADAR_VEHICLE_OUTLINE
+		RADAR_VEHICLE_OUTLINE,
+		STAMINA_SHOWN_WHILE_HIDDEN
 	};
 
 	//------------------------------------------------------------------------------------------------
@@ -215,6 +218,9 @@ class CSI_GameSettings : ModuleGameSettings
 
 	[Attribute(defvalue: SCR_Enum.GetDefault(CSI_ERevealUIMode.HOLD), uiwidget: UIWidgets.ComboBox, enums: ParamEnumArray.FromEnum(CSI_ERevealUIMode), desc: "How the Reveal CSI HUD key brings back the hidden HUD. Hold: shown while you hold the key. Toggle: one press shows it, the next hides it.")]
 	int m_iRevealUIMode;
+
+	[Attribute(defvalue: "0", uiwidget: UIWidgets.CheckBox, desc: "Keeps the stamina bar working while Auto-hide HUD hides the rest of the CSI HUD. Hide hides it with the rest until you reveal the HUD.")]
+	int m_bStaminaShownWhileHidden;
 
 	[Attribute(defvalue: "1", uiwidget: UIWidgets.CheckBox, desc: "Shows a stamina bar in the bottom left corner while you're below full stamina. It turns from green to amber to red as you tire.")]
 	int m_bStaminaVisible;

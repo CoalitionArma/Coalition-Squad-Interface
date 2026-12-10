@@ -49,7 +49,7 @@ class CSI_FrameSlotSnapshot
 //------------------------------------------------------------------------------------------------
 //!
 //! \Author: 		Njpatman
-//! \Last Updated: 	2026-11-25
+//! \Last Updated: 	2026-12-05
 //! \Source: 		Coalition Squad Interface
 //!	\Description: 	HUD examples (CSI_SettingInfoHud.layout) for the General, Compass and Radar settings and the fire team
 //! 				colors: sets the embedded CSI_HUD.layout's widgets from the tab's values and creates its own group rows
@@ -365,7 +365,7 @@ class CSI_SettingInfoHudExamples : SCR_ScriptedWidgetComponent
 		{
 			if (value)
 			{
-				ShowConfiguredHud(AUTO_HIDDEN_OPACITY);
+				ShowAutoHiddenHud();
 				caption = GetRevealCaption();
 				return true;
 			}
@@ -377,11 +377,26 @@ class CSI_SettingInfoHudExamples : SCR_ScriptedWidgetComponent
 
 		if (setting == CSI_GameSettings.REVEAL_UI_MODE)
 		{
-			ShowConfiguredHud(AUTO_HIDDEN_OPACITY);
+			ShowAutoHiddenHud();
 			if (!GetValue(CSI_GameSettings.AUTO_HIDE_HUD))
 				caption = "Auto-hide HUD is off";
 			else
 				caption = GetRevealCaption();
+
+			return true;
+		}
+
+		if (setting == CSI_GameSettings.STAMINA_SHOWN_WHILE_HIDDEN)
+		{
+			ShowAutoHiddenHud();
+			if (!GetValue(CSI_GameSettings.AUTO_HIDE_HUD))
+				caption = "Auto-hide HUD is off";
+			else if (!GetValue(CSI_GameSettings.STAMINA_VISIBLE))
+				caption = "Stamina bar is hidden";
+			else if (value)
+				caption = "Stamina bar stays while the HUD is hidden";
+			else
+				caption = "Hidden with the HUD";
 
 			return true;
 		}
@@ -554,6 +569,23 @@ class CSI_SettingInfoHudExamples : SCR_ScriptedWidgetComponent
 	}
 
 	//------------------------------------------------------------------------------------------------
+	//! The configured HUD as Auto-hide HUD leaves it: faded, but the stamina bar at full with STAMINA_SHOWN_WHILE_HIDDEN.
+	protected void ShowAutoHiddenHud()
+	{
+		ShowConfiguredHud(AUTO_HIDDEN_OPACITY);
+
+		if (!m_wHud || !GetValue(CSI_GameSettings.STAMINA_SHOWN_WHILE_HIDDEN) || !GetValue(CSI_GameSettings.STAMINA_VISIBLE))
+			return;
+
+		m_wHud.SetOpacity(1);
+		if (m_wCompass)
+			m_wCompass.SetOpacity(AUTO_HIDDEN_OPACITY);
+
+		if (m_wGroup)
+			m_wGroup.SetOpacity(AUTO_HIDDEN_OPACITY);
+	}
+
+	//------------------------------------------------------------------------------------------------
 	//! Shows HUD elements filled in with the tab's settings.
 	//! \param[in] showCompass compass element (image and bearing follow their settings)
 	//! \param[in] showGroup
@@ -570,6 +602,7 @@ class CSI_SettingInfoHudExamples : SCR_ScriptedWidgetComponent
 
 		if (m_wCompass)
 		{
+			m_wCompass.SetOpacity(1);
 			FocusCompass(showCompass && focusCompass);
 			m_wCompass.SetVisible(showCompass);
 			if (showCompass)
@@ -579,6 +612,7 @@ class CSI_SettingInfoHudExamples : SCR_ScriptedWidgetComponent
 		if (m_wGroup)
 		{
 			m_GroupLayoutSlot.Restore(m_wGroup);
+			m_wGroup.SetOpacity(1);
 			m_wGroup.SetVisible(showGroup);
 			if (showGroup)
 				UpdateGroup();

@@ -1,7 +1,7 @@
 //------------------------------------------------------------------------------------------------
 //!
 //! \Author: 		Njpatman
-//! \Last Updated: 	2026-11-28
+//! \Last Updated: 	2026-12-05
 //! \Source: 		Coalition Squad Interface
 //!	\Description: 	CSI tab in Settings: server overrides (set by admins, locked for others), server defaults for players
 //! 				without saved settings, settings nested under their switch, and the Setting Info and Server Admin panels.
@@ -658,7 +658,7 @@ class CSI_SettingsSubMenu: SCR_SettingsSubMenuBase
 		m_mSettingParents = new map<string, string>();
 		m_mSeparatorParents = new map<string, string>();
 
-		TStringArray autoHideHud = {CSI_GameSettings.REVEAL_UI_MODE};
+		TStringArray autoHideHud = {CSI_GameSettings.REVEAL_UI_MODE, CSI_GameSettings.STAMINA_SHOWN_WHILE_HIDDEN};
 		NestSettings(CSI_GameSettings.AUTO_HIDE_HUD, autoHideHud);
 
 		// Then the look block, below its own line

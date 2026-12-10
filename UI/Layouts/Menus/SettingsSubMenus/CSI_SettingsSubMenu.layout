@@ -126,6 +126,23 @@ HorizontalLayoutWidgetClass {
             }
            }
           }
+          ButtonWidgetClass "{6A9C2E41B7F30001}" : "{C9DF0E6590F6C388}UI/layouts/WidgetLibrary/SpinBox/WLib_SpinBox.layout" {
+           Name "m_bStaminaShownWhileHidden"
+           Slot LayoutSlot "{54890CCD61050681}" {
+            Padding 4 4 4 4
+           }
+           components {
+            SCR_SpinBoxComponent "{5472C6CBC0640458}" {
+             m_sLabel "Stamina bar while hidden"
+             m_sLabelLayout "{F003823FF141983C}UI/layouts/Menus/SettingsMenu/CustomWidgets/SettingsLabel.layout"
+             m_aElementNames {
+              "#AR-Settings_Hide" "#AR-Settings_Show"
+             }
+             m_bUseLightArrows 1
+             m_bCycleMode 1
+            }
+           }
+          }
           ButtonWidgetClass "{66C340D2F63AA036}" : "{C9DF0E6590F6C388}UI/layouts/WidgetLibrary/SpinBox/WLib_SpinBox.layout" {
            Name "m_bStaminaVisible"
            Slot LayoutSlot "{54890CCD61050681}" {
@@ -889,6 +906,33 @@ HorizontalLayoutWidgetClass {
            Name "m_iRevealUIMode"
            Slot LayoutSlot "{6A9C2E41B7D50022}" {
             SizeMode Fill
+           }
+          }
+          SizeLayoutWidgetClass "{6A9C2E41B7F30002}" {
+           Name "m_bStaminaShownWhileHidden"
+           Slot LayoutSlot "{6A9C2E41B7F30003}" {
+            SizeMode Fill
+           }
+           {
+            CheckBoxWidgetClass "{6A9C2E41B7F30004}" {
+             Name "ServerOverride"
+             Slot AlignableSlot "{6A9C2E41B7F30005}" {
+              HorizontalAlign 3
+              VerticalAlign 3
+             }
+             components {
+              ButtonComponent "{6A9C2E41B7F30006}" {
+               m_ColorButtonDefault 1 1 1 0.7
+               m_ColorButtonFocused 0.761 0.392 0.078 1
+               m_ColorButtonPressed 0.761 0.392 0.078 1
+               m_ColorChildFocused 0.761 0.392 0.078 1
+               m_ColorChildPressed 0.761 0.392 0.078 1
+               m_ColorChildDisabled 0.8 0.8 0.8 0.1
+               m_ColorButtonHovered 0.761 0.392 0.078 1
+               m_ColorButtonHoveredFocused 0.761 0.392 0.078 1
+              }
+             }
+            }
            }
           }
           SizeLayoutWidgetClass "{66C6723FBFD45B72}" {

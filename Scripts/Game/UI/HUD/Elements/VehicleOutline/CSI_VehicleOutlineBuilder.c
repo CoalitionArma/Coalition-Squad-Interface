@@ -1,11 +1,12 @@
 //------------------------------------------------------------------------------------------------
 //!
 //! \Author: 		Njpatman
-//! \Last Updated: 	2026-11-26
+//! \Last Updated: 	2026-12-09
 //! \Source: 		Coalition Squad Interface
 //!	\Description: 	Builds the top-down outline of a vehicle's hull, turret or weapon rack over a few frames by
 //! 				tracing down through a grid over it, past doors, leaving out a hull's small spurs such as mirrors;
-//! 				falls back to its colliders' hull, then its bounds.
+//! 				falls back to its colliders' hull, then its bounds. Stops unbuilt if the vehicle is destroyed or
+//! 				changed meanwhile.
 //!
 //------------------------------------------------------------------------------------------------
 class CSI_VehicleOutlineBuilder
@@ -49,6 +50,8 @@ class CSI_VehicleOutlineBuilder
 	protected TurretComponent m_Turret;				//!< the frame follows its aim; null for a hull or weapon rack
 	protected bool m_bHull;							//!< the vehicle's own outline, not a turret's, gun's or weapon rack's
 	protected ref array<IEntity> m_aParts = {};		//!< the root and its parts with physics, without pieces of their own below it
+	protected ref array<VObject> m_aPartMeshes = {};	//!< each part's model when the build started
+	protected bool m_bStartedWrecked;				//!< IsWrecked when the build started
 	protected ref TraceParam m_TraceParam;
 	protected ref CSI_VehicleOutline m_Outline;		//!< set once built
 	protected bool m_bCacheable;					//!< the outline may be kept for the prefab (not a wreck)
@@ -130,6 +133,12 @@ class CSI_VehicleOutlineBuilder
 		AddWheels();
 		AddDoors();
 		UpdateFrame();
+
+		m_bStartedWrecked = IsWrecked();
+		foreach (IEntity part : m_aParts)
+		{
+			m_aPartMeshes.Insert(part.GetVObject());
+		}
 
 		// A turret's main gun, merged into it (MergePhysics), isn't a part
 		bool isGun = root.FindComponent(WeaponComponent) != null;
@@ -693,6 +702,14 @@ class CSI_VehicleOutlineBuilder
 		if (!m_Root)
 		{
 			m_Outline = new CSI_VehicleOutline();
+			return true;
+		}
+
+		// Tracing a vehicle while destruction swaps its models crashes the game: stop unbuilt and uncached
+		if (HasChanged())
+		{
+			m_Outline = new CSI_VehicleOutline();
+			m_bCacheable = false;
 			return true;
 		}
 
@@ -1742,6 +1759,22 @@ class CSI_VehicleOutlineBuilder
 			m_vMins[0], m_vMaxs[2]};
 
 		m_Outline.AddContour(rectangle);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! \return true if, since the build started, the root or its vehicle was destroyed or a part was deleted or given another model
+	protected bool HasChanged()
+	{
+		if (!m_bStartedWrecked && IsWrecked())
+			return true;
+
+		foreach (int i, IEntity part : m_aParts)
+		{
+			if (!part || part.GetVObject() != m_aPartMeshes[i])
+				return true;
+		}
+
+		return false;
 	}
 
 	//------------------------------------------------------------------------------------------------
