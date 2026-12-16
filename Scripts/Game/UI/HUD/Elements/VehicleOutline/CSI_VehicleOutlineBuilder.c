@@ -1,7 +1,7 @@
 //------------------------------------------------------------------------------------------------
 //!
 //! \Author: 		Njpatman
-//! \Last Updated: 	2026-12-09
+//! \Last Updated: 	2026-12-16
 //! \Source: 		Coalition Squad Interface
 //!	\Description: 	Builds the top-down outline of a vehicle's hull, turret or weapon rack over a few frames by
 //! 				tracing down through a grid over it, past doors, leaving out a hull's small spurs such as mirrors;
@@ -243,8 +243,12 @@ class CSI_VehicleOutlineBuilder
 		m_aVisited.Resize(cellCount);
 	}
 
+	//------------------------------------------------------------------------------------------------
+	//! Makes a new m_TraceParam, as a reused one gets slower with every trace.
+	//! \param[in] layerMask
 	protected void NewTrace(int layerMask)
 	{
+		// Sphere traces for a turret, whose barrel may be thinner than a cell
 		if (m_Turret)
 		{
 			TraceSphere sweep = new TraceSphere();
