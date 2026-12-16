@@ -243,13 +243,8 @@ class CSI_VehicleOutlineBuilder
 		m_aVisited.Resize(cellCount);
 	}
 
-	//------------------------------------------------------------------------------------------------
-	//! Sets up the grid's traces.
-	//! \param[in] isGun the root is a weapon
-	//! \param[in] turretGun the turret's main gun, null if none
-	protected void InitTrace(bool isGun, IEntity turretGun)
+	protected void NewTrace(int layerMask)
 	{
-		// Sphere traces for a turret, whose barrel may be thinner than a cell
 		if (m_Turret)
 		{
 			TraceSphere sweep = new TraceSphere();
@@ -262,11 +257,20 @@ class CSI_VehicleOutlineBuilder
 		}
 
 		m_TraceParam.Flags = TraceFlags.ENTS | TraceFlags.ANY_CONTACT;
-		m_TraceParam.LayerMask = EPhysicsLayerPresets.Projectile;
+		m_TraceParam.LayerMask = layerMask;
 		if (m_aParts.Count() == 1)
 			m_TraceParam.Include = m_Root;
 		else
 			m_TraceParam.IncludeArray = m_aParts;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	//! Sets up the grid's traces.
+	//! \param[in] isGun the root is a weapon
+	//! \param[in] turretGun the turret's main gun, null if none
+	protected void InitTrace(bool isGun, IEntity turretGun)
+	{
+		NewTrace(EPhysicsLayerPresets.Projectile);
 
 		// Every part layer too for a gun, as weapons collide on their own layers, and for a turret whose traces miss its
 		// main gun, as a merged gun may collide only there
@@ -968,6 +972,7 @@ class CSI_VehicleOutlineBuilder
 	//! \return true if a trace down between the heights hits the root or its parts, doors aside
 	protected bool TraceSegment(float x, float z, float top, float bottom)
 	{
+		NewTrace(m_TraceParam.LayerMask);
 		vector column = m_vFrameOrigin + m_vFrameX * x + m_vFrameZ * z;
 		m_TraceParam.Start = column + m_vFrameY * top;
 		m_TraceParam.End = column + m_vFrameY * bottom;
